@@ -14,6 +14,7 @@ import com.tomasmendez.picadito.auth.dto.RegisterRequest;
 import com.tomasmendez.picadito.shared.exception.ConflictException;
 import com.tomasmendez.picadito.shared.exception.ErrorCode;
 import com.tomasmendez.picadito.shared.exception.InvalidCredentialsException;
+import com.tomasmendez.picadito.user.OwnerStatus;
 import com.tomasmendez.picadito.user.Role;
 import com.tomasmendez.picadito.user.User;
 import com.tomasmendez.picadito.user.UserRepository;
@@ -107,5 +108,20 @@ class AuthServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class);
         verify(passwordEncoder).matches(eq("secret123"), any());
         verify(tokenService, never()).issueToken(any());
+    }
+
+    @Test
+    void shouldRegisterOwnerAsPending() {
+        RegisterRequest request = new RegisterRequest("club@mail.com", "secret123", "Club Owner", null);
+        given(userRepository.existsByEmail("club@mail.com")).willReturn(false);
+        given(passwordEncoder.encode("secret123")).willReturn("hashed-password");
+        given(userRepository.save(any(User.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+        authService.registerOwner(request);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().getRole()).isEqualTo(Role.OWNER);
+        assertThat(captor.getValue().getOwnerStatus()).isEqualTo(OwnerStatus.PENDING);
     }
 }

@@ -30,7 +30,7 @@ class UserControllerTest {
     @Test
     void shouldReturnTheUserIdentifiedByTheTokenSubject() throws Exception {
         given(userService.getById(7L)).willReturn(new UserResponse(
-                7L, "ana@mail.com", "Ana Pérez", null, Role.PLAYER, Instant.now()));
+                7L, "ana@mail.com", "Ana Pérez", null, Role.PLAYER, null, Instant.now()));
 
         mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject("7"))))
                 .andExpect(status().isOk())
