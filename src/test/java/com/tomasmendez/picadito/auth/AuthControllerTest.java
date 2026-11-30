@@ -40,7 +40,7 @@ class AuthControllerTest {
     @Test
     void shouldReturn201WithoutExposingThePassword() throws Exception {
         given(authService.register(any())).willReturn(new UserResponse(
-                1L, "ana@mail.com", "Ana Pérez", null, Role.PLAYER, Instant.now()));
+                1L, "ana@mail.com", "Ana Pérez", null, Role.PLAYER, null, Instant.now()));
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

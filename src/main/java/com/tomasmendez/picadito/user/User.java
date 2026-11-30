@@ -2,6 +2,8 @@ package com.tomasmendez.picadito.user;
 
 import java.time.Instant;
 
+import com.tomasmendez.picadito.shared.exception.ConflictException;
+import com.tomasmendez.picadito.shared.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,6 +38,9 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    @Enumerated(EnumType.STRING)
+    private OwnerStatus ownerStatus;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -53,6 +58,7 @@ public class User {
         this.fullName = fullName;
         this.phone = phone;
         this.role = role;
+        this.ownerStatus = role == Role.OWNER ? OwnerStatus.PENDING : null;
     }
 
     public Long getId() { return id; }
@@ -63,4 +69,26 @@ public class User {
     public Role getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public OwnerStatus getOwnerStatus() { return ownerStatus; }
+
+    public void approveOwner() {
+        ensurePendingOwner();
+        this.ownerStatus = OwnerStatus.APPROVED;
+    }
+
+    public void rejectOwner() {
+        ensurePendingOwner();
+        this.ownerStatus = OwnerStatus.REJECTED;
+    }
+
+    public boolean isApprovedOwner() {
+        return role == Role.OWNER && ownerStatus == OwnerStatus.APPROVED;
+    }
+
+    private void ensurePendingOwner() {
+        if (role != Role.OWNER || ownerStatus != OwnerStatus.PENDING) {
+            throw new ConflictException(ErrorCode.OWNER_NOT_PENDING,
+                    "Only pending owners can be approved or rejected");
+        }
+    }
 }
