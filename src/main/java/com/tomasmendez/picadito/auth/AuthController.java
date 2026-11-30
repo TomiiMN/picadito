@@ -36,6 +36,16 @@ public class AuthController {
         return authService.register(request);
     }
 
+    @PostMapping("/register/owner")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new club owner (pending admin approval)")
+    @ApiResponse(responseCode = "201", description = "Owner registered with PENDING status")
+    @ApiResponse(responseCode = "400", description = "Invalid request data")
+    @ApiResponse(responseCode = "409", description = "Email already registered")
+    public UserResponse registerOwner(@Valid @RequestBody RegisterRequest request) {
+        return authService.registerOwner(request);
+    }
+
     @PostMapping("/login")
     @Operation(summary = "Log in and obtain an access token")
     @ApiResponse(responseCode = "200", description = "Authenticated")

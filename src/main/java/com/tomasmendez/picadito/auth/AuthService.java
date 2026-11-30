@@ -38,6 +38,15 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        return createUser(request, Role.PLAYER);
+    }
+
+    @Transactional
+    public UserResponse registerOwner(RegisterRequest request) {
+        return createUser(request, Role.OWNER);
+    }
+
+    private UserResponse createUser(RegisterRequest request, Role role) {
         String email = normalizeEmail(request.email());
 
         if (userRepository.existsByEmail(email)) {
@@ -50,10 +59,10 @@ public class AuthService {
                 passwordEncoder.encode(request.password()),
                 request.fullName().trim(),
                 request.phone(),
-                Role.PLAYER);
+                role);
 
         User saved = userRepository.save(user);
-        log.info("New player registered with id {}", saved.getId());
+        log.info("New {} registered with id {}", role, saved.getId());
         return UserResponse.from(saved);
     }
 
