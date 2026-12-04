@@ -37,6 +37,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, ex.getErrorCode(), ex.getMessage());
     }
 
+    @ExceptionHandler(ForbiddenOperationException.class)
+    ProblemDetail handleForbiddenOperation(ForbiddenOperationException ex) {
+        return problem(HttpStatus.FORBIDDEN, ex.getErrorCode(), ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
         log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());

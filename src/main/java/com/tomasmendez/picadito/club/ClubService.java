@@ -2,6 +2,9 @@ package com.tomasmendez.picadito.club;
 
 import com.tomasmendez.picadito.club.dto.ClubRequest;
 import com.tomasmendez.picadito.club.dto.ClubResponse;
+import com.tomasmendez.picadito.shared.exception.ErrorCode;
+import com.tomasmendez.picadito.shared.exception.ForbiddenOperationException;
+import com.tomasmendez.picadito.shared.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,5 +28,23 @@ public class ClubService {
         Club saved = clubRepository.save(club);
         log.info("Club {} created by owner {}", saved.getId(), ownerId);
         return ClubResponse.from(saved);
+    }
+
+    @Transactional
+    public ClubResponse update(Long clubId, Long userId, ClubRequest request) {
+        Club club = findOwnedClub(clubId, userId);
+        club.update(request.name(), request.address(), request.city(), request.phone());
+        log.info("Club {} updated by owner {}", clubId, userId);
+        return ClubResponse.from(club);
+    }
+
+    private Club findOwnedClub(Long clubId, Long userId) {
+        Club club = clubRepository.findById(clubId)
+                .orElseThrow(() -> new ResourceNotFoundException("Club", clubId));
+        if (!club.isOwnedBy(userId)) {
+            throw new ForbiddenOperationException(ErrorCode.NOT_RESOURCE_OWNER,
+                    "You can only modify your own clubs");
+        }
+        return club;
     }
 }
