@@ -38,7 +38,7 @@ public class ClubService {
         return ClubResponse.from(club);
     }
 
-    private Club findOwnedClub(Long clubId, Long userId) {
+    public Club findOwnedClub(Long clubId, Long userId) {
         Club club = clubRepository.findById(clubId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club", clubId));
         if (!club.isOwnedBy(userId)) {
