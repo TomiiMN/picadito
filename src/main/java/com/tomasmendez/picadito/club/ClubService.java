@@ -38,9 +38,13 @@ public class ClubService {
         return ClubResponse.from(club);
     }
 
-    public Club findOwnedClub(Long clubId, Long userId) {
-        Club club = clubRepository.findById(clubId)
+    public Club findClub(Long clubId) {
+        return clubRepository.findById(clubId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club", clubId));
+    }
+
+    public Club findOwnedClub(Long clubId, Long userId) {
+        Club club = findClub(clubId);
         if (!club.isOwnedBy(userId)) {
             throw new ForbiddenOperationException(ErrorCode.NOT_RESOURCE_OWNER,
                     "You can only modify your own clubs");
