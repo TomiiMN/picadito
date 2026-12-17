@@ -42,4 +42,13 @@ class ClubTest {
 
         assertThat(club.isOwnedBy(Long.valueOf(1000))).isTrue();
     }
+
+    @Test
+    void cityShouldBeNormalizedForSearchOnCreateAndUpdate() {
+        Club club = new Club(5L, "La Cancha", "Av. Siempre Viva 742", "  San Martín ", "3415551234");
+        assertThat(club.getCityNormalized()).isEqualTo("san martin");
+
+        club.update("La Cancha", "Av. Siempre Viva 742", "CÓRDOBA", "3415551234");
+        assertThat(club.getCityNormalized()).isEqualTo("cordoba");
+    }
 }

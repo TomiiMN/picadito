@@ -156,10 +156,10 @@ class OpeningHoursControllerTest {
     }
 
     @Test
-    void anyAuthenticatedUserShouldGetTheWeek() throws Exception {
+    void anonymousUserShouldGetTheWeek() throws Exception {
         given(openingHoursService.getWeek(10L)).willReturn(mondayOnly());
 
-        mockMvc.perform(get("/api/clubs/10/opening-hours").with(user("PLAYER")))
+        mockMvc.perform(get("/api/clubs/10/opening-hours"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days[0].dayOfWeek").value("MONDAY"));
     }
@@ -168,7 +168,7 @@ class OpeningHoursControllerTest {
     void weekOfAnUnknownClubShouldGet404() throws Exception {
         given(openingHoursService.getWeek(99L)).willThrow(new ResourceNotFoundException("Club", 99L));
 
-        mockMvc.perform(get("/api/clubs/99/opening-hours").with(user("PLAYER")))
+        mockMvc.perform(get("/api/clubs/99/opening-hours"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
     }

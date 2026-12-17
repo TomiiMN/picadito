@@ -30,6 +30,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.times;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import java.util.List;
+import com.tomasmendez.picadito.club.dto.ClubSummaryResponse;
+import com.tomasmendez.picadito.shared.exception.InvalidRequestException;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 @WebMvcTest(ClubController.class)
 @Import(WebSecurityTestConfig.class)
 class ClubControllerTest {
@@ -150,5 +163,53 @@ class ClubControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
+
+    @Test
+    void anonymousUserShouldSearchClubsWithFilters() throws Exception {
+        ClubSummaryResponse summary = new ClubSummaryResponse(10L, "La Cancha",
+                "Av. Siempre Viva 742", "Rosario", "3415551234");
+        given(clubService.search(eq("rosario"), eq(Sport.PADEL), any(Pageable.class)))
+                .willReturn(new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1));
+
+        mockMvc.perform(get("/api/clubs").param("city", "rosario").param("sport", "PADEL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("La Cancha"))
+                .andExpect(jsonPath("$.content[0].ownerId").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+    }
+
+    @Test
+    void searchShouldDefaultToTwentyByNameAndCapThePageSize() throws Exception {
+        given(clubService.search(isNull(), isNull(), any(Pageable.class)))
+                .willReturn(new PageImpl<>(List.of()));
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+
+        mockMvc.perform(get("/api/clubs")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/clubs").param("size", "500")).andExpect(status().isOk());
+
+        verify(clubService, times(2)).search(isNull(), isNull(), captor.capture());
+        Pageable byDefault = captor.getAllValues().get(0);
+        assertThat(byDefault.getPageSize()).isEqualTo(20);
+        assertThat(byDefault.getSort()).isEqualTo(Sort.by("name"));
+        assertThat(captor.getAllValues().get(1).getPageSize()).isEqualTo(50);
+    }
+
+    @Test
+    void unknownSportShouldGet400() throws Exception {
+        mockMvc.perform(get("/api/clubs").param("sport", "BASQUET"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(clubService);
+    }
+
+    @Test
+    void sortingByAPropertyNotAllowedShouldGet400() throws Exception {
+        given(clubService.search(isNull(), isNull(), any(Pageable.class)))
+                .willThrow(new InvalidRequestException(ErrorCode.INVALID_SORT_PROPERTY, "Cannot sort"));
+
+        mockMvc.perform(get("/api/clubs").param("sort", "ownerId"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SORT_PROPERTY"));
     }
 }
