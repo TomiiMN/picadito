@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/clubs/{clubId}/opening-hours")
 @Tag(name = "Opening hours", description = "Weekly opening hours of a club")
-@SecurityRequirement(name = "bearerAuth")
 public class OpeningHoursController {
 
     private final OpeningHoursService openingHoursService;
@@ -30,9 +29,8 @@ public class OpeningHoursController {
     }
 
     @GetMapping
-    @Operation(summary = "Get the weekly opening hours of a club")
+    @Operation(summary = "Get the weekly opening hours of a club (public)")
     @ApiResponse(responseCode = "200", description = "Configured days, Monday first (empty if none yet)")
-    @ApiResponse(responseCode = "401", description = "Missing or invalid token")
     @ApiResponse(responseCode = "404", description = "Club not found")
     public OpeningHoursResponse getWeek(@PathVariable Long clubId) {
         return openingHoursService.getWeek(clubId);
@@ -40,6 +38,7 @@ public class OpeningHoursController {
 
     @PutMapping
     @PreAuthorize("hasRole('OWNER') and @ownerAccess.isApproved(authentication)")
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Replace the weekly opening hours of a club owned by the authenticated owner",
             description = "Send all 7 days. A closed day has no times; an open day needs openTime before closeTime.")
     @ApiResponse(responseCode = "200", description = "Opening hours replaced")

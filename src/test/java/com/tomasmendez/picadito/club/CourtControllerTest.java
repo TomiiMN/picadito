@@ -33,6 +33,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import java.util.List;
+
 @WebMvcTest(CourtController.class)
 @Import(WebSecurityTestConfig.class)
 class CourtControllerTest {
@@ -178,6 +181,25 @@ class CourtControllerTest {
                 .willThrow(new ResourceNotFoundException("Court", 99L));
 
         mockMvc.perform(patch("/api/clubs/10/courts/99/deactivate").with(user("OWNER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
+
+    @Test
+    void anonymousUserShouldListActiveCourts() throws Exception {
+        given(courtService.listActive(10L)).willReturn(List.of(court(true)));
+
+        mockMvc.perform(get("/api/clubs/10/courts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Cancha 1"))
+                .andExpect(jsonPath("$[0].sport").value("PADEL"));
+    }
+
+    @Test
+    void listingCourtsOfAnUnknownClubShouldGet404() throws Exception {
+        given(courtService.listActive(99L)).willThrow(new ResourceNotFoundException("Club", 99L));
+
+        mockMvc.perform(get("/api/clubs/99/courts"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
     }

@@ -1,5 +1,7 @@
 package com.tomasmendez.picadito.club;
 
+import java.util.List;
+
 import com.tomasmendez.picadito.club.dto.CourtRequest;
 import com.tomasmendez.picadito.club.dto.CourtResponse;
 import com.tomasmendez.picadito.shared.exception.ConflictException;
@@ -21,6 +23,14 @@ public class CourtService {
     public CourtService(CourtRepository courtRepository, ClubService clubService) {
         this.courtRepository = courtRepository;
         this.clubService = clubService;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourtResponse> listActive(Long clubId) {
+        clubService.findClub(clubId);
+        return courtRepository.findByClubIdAndActiveTrueOrderByName(clubId).stream()
+                .map(CourtResponse::from)
+                .toList();
     }
 
     @Transactional

@@ -24,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 class CourtServiceTest {
@@ -148,5 +149,25 @@ class CourtServiceTest {
 
         assertThat(response.active()).isFalse();
         assertThat(court.isActive()).isFalse();
+    }
+
+    @Test
+    void listActiveShouldReturnTheActiveCourtsOfTheClub() {
+        given(courtRepository.findByClubIdAndActiveTrueOrderByName(10L))
+                .willReturn(List.of(existingCourt(10L)));
+
+        List<CourtResponse> courts = courtService.listActive(10L);
+
+        assertThat(courts).extracting(CourtResponse::name).containsExactly("Cancha Vieja");
+    }
+
+    @Test
+    void listActiveOfAnUnknownClubShouldFail() {
+        willThrow(new ResourceNotFoundException("Club", 99L)).given(clubService).findClub(99L);
+
+        assertThatThrownBy(() -> courtService.listActive(99L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verifyNoInteractions(courtRepository);
     }
 }

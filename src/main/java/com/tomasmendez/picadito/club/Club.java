@@ -32,6 +32,9 @@ public class Club {
     private String city;
 
     @Column(nullable = false)
+    private String cityNormalized;
+
+    @Column(nullable = false)
     private String phone;
 
     @Column(nullable = false)
@@ -53,6 +56,7 @@ public class Club {
         this.name = name;
         this.address = address;
         this.city = city;
+        this.cityNormalized = SearchText.normalize(city);
         this.phone = phone;
         this.active = true;
     }
@@ -62,6 +66,7 @@ public class Club {
     public String getName() { return name; }
     public String getAddress() { return address; }
     public String getCity() { return city; }
+    String getCityNormalized() { return cityNormalized; }
     public String getPhone() { return phone; }
     public boolean isActive() { return active; }
     public Instant getCreatedAt() { return createdAt; }
@@ -71,6 +76,7 @@ public class Club {
         this.name = name;
         this.address = address;
         this.city = city;
+        this.cityNormalized = SearchText.normalize(city);
         this.phone = phone;
     }
 
